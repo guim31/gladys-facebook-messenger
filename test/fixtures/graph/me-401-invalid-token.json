@@ -1,0 +1,8 @@
+{
+  "observed": "2026-12-07, graph.facebook.com v24.0, invented token",
+  "status": 401,
+  "headers": {
+    "www-authenticate": "OAuth \"Facebook Platform\" \"invalid_token\" \"Invalid OAuth access token - Cannot parse access token\""
+  },
+  "body": "{\"error\":{\"message\":\"Invalid OAuth access token - Cannot parse access token\",\"type\":\"OAuthException\",\"code\":190,\"fbtrace_id\":\"AbCdEfGhIjKlMnOpQrStUvW\"}}"
+}
