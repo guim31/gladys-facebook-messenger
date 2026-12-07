@@ -303,7 +303,10 @@ export function registerHandlers(gladys, options = {}) {
           throw new GraphError(ERROR_KINDS.DAILY_LIMIT, 'Daily cap reached');
         }
         if (left() <= 0) {
-          throw new GraphError(ERROR_KINDS.UNREACHABLE, 'No time left before the deadline');
+          throw new GraphError(
+            sent > 0 ? ERROR_KINDS.PARTIAL : ERROR_KINDS.UNREACHABLE,
+            'No time left before the deadline',
+          );
         }
         inFlight += 1;
         try {

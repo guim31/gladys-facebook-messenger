@@ -245,10 +245,10 @@
         "es": "Comprobar el token y listar las conversaciones"
       },
       "description": {
-        "en": "Checks the page token, then lists the latest people who wrote to the page with their PSID, and whether each recipient wrote in the last 24 h. Nobody is messaged.",
-        "fr": "Vérifie le jeton de page, puis liste les dernières personnes qui ont écrit à la page avec leur PSID, et si chaque destinataire a écrit ces dernières 24 h. Personne ne reçoit de message.",
-        "de": "Prüft das Seitentoken und listet dann die letzten Personen mit ihrer PSID auf, die der Seite geschrieben haben, und ob jeder Empfänger in den letzten 24 h geschrieben hat. Niemand erhält eine Nachricht.",
-        "es": "Comprueba el token de página y luego muestra las últimas personas que escribieron a la página con su PSID, y si cada destinatario escribió en las últimas 24 h. Nadie recibe un mensaje."
+        "en": "Checks the page token, then lists the latest people who wrote to the page with their PSID, and whether the conversation of each recipient was active in the last 24 h. Nobody is messaged.",
+        "fr": "Vérifie le jeton de page, puis liste les dernières personnes qui ont écrit à la page avec leur PSID, et si la conversation de chaque destinataire a été active ces dernières 24 h. Personne ne reçoit de message.",
+        "de": "Prüft das Seitentoken und listet dann die letzten Personen mit ihrer PSID auf, die der Seite geschrieben haben, und ob die Unterhaltung jedes Empfängers in den letzten 24 h aktiv war. Niemand erhält eine Nachricht.",
+        "es": "Comprueba el token de página y luego muestra las últimas personas que escribieron a la página con su PSID, y si la conversación de cada destinatario estuvo activa en las últimas 24 h. Nadie recibe un mensaje."
       },
       "timeout_seconds": 30
     }

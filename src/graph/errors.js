@@ -32,6 +32,7 @@ export const ERROR_KINDS = {
   UNAVAILABLE: 'unavailable',
   UNREACHABLE: 'unreachable',
   UNCERTAIN: 'uncertain',
+  PARTIAL: 'partial',
 };
 
 // The page token itself is at fault: the connection status turns red.
@@ -88,6 +89,7 @@ const REASON_OF_KIND = {
   [ERROR_KINDS.UNAVAILABLE]: 'unavailable',
   [ERROR_KINDS.UNREACHABLE]: 'unavailable',
   [ERROR_KINDS.UNCERTAIN]: 'uncertain',
+  [ERROR_KINDS.PARTIAL]: 'unavailable',
 };
 
 /** The trigger reason of an error kind (`uncertain` for an unknown one). */

@@ -427,7 +427,8 @@ test('a scene action holds in its deadline: no second try without time left', as
     image: 'https://example.com/a.png',
   });
   assert.equal(ack.success, false);
-  // Text: 10 s, second try 10 s; then 5 s left: the image is not tried.
+  // Text: 10 s, a second try of 10 s, then the text fails and the image is not tried.
+  assert.match(ack.error.en, /Meta unreachable/);
   assert.equal(calls.filter((url) => url.endsWith('/messages')).length, 2);
   assert.ok(time <= 25_000);
 });

@@ -161,6 +161,12 @@ export const ERROR_TEXT = {
     de: 'keine Antwort von Meta: Die Nachricht ist vielleicht raus, sie wird nicht erneut gesendet',
     es: 'sin respuesta de Meta: puede que el mensaje haya salido, no se reenvía',
   },
+  [ERROR_KINDS.PARTIAL]: {
+    en: 'Meta too slow: the text went, the image did not',
+    fr: "Meta trop lent : le texte est parti, pas l'image",
+    de: 'Meta zu langsam: Der Text ging raus, das Bild nicht',
+    es: 'Meta demasiado lento: el texto salió, la imagen no',
+  },
 };
 
 // Reports of the scene action (failures), the "Check" action and the widget button.
