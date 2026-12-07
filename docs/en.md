@@ -54,7 +54,8 @@ refuses it, and the widget shows the name of the page when it is accepted.
 Press **Check the token and list the conversations**: the integration checks
 the token, then lists the latest people who wrote to the page with their PSID
 (`Alice Martin = 1234567890123456`), and for each recipient of the list
-whether they wrote in the last 24 hours. Nobody is messaged, nothing is
+whether their conversation was active in the last 24 hours (activity of the
+page counts too: only a message of the person opens the window). Nobody is messaged, nothing is
 counted. Copy the PSIDs into the **Recipients** field.
 
 ## What Gladys sends
@@ -62,7 +63,7 @@ counted. Copy the PSIDs into the **Recipients** field.
 - **Your Gladys messages** (the messages of your scenes, the answers of Gladys,
   its system messages): only if you fill in **My recipient** in your Gladys
   profile, under the Messenger block of "My account": a name of the recipient
-  list, or your PSID. The Markdown is turned into plain text; a text longer
+  list (set by the administrator). The Markdown is turned into plain text; a text longer
   than 2000 characters (the limit of Messenger) is cut with "…". A camera
   image follows as a picture, right after the text.
 - **The messages of the scene action.**
@@ -75,11 +76,10 @@ that window Meta refuses the message (error 10, subcode 2018278), and the
 integration says it: "Alice has not written to the page for 24 h". Writing
 anything to the page (a "hi" is enough) opens a new 24-hour window.
 
-Outside the window, Meta only accepts messages carrying a **message tag**, and
-only for the use of that tag: a confirmed event update, an account update, a
-purchase update. The scene action offers these three tags; a home alert is
-none of them, and a misuse can get the page restricted by Meta. The Gladys
-messages never carry a tag.
+Outside the window nothing goes: the message tags that once allowed it
+(confirmed event, account and purchase updates) were retired by Meta in 2026.
+Use the trigger **Messenger message not sent** with the reason "outside the
+24-hour window" to send the alert by another channel.
 
 ## Dashboard
 
@@ -109,8 +109,7 @@ can each be hidden in the settings of the widget.
 **Send a Messenger message**: the recipient (a name of the list, or a PSID),
 the text (2000 characters at most), an image (the public address of a JPEG,
 PNG or GIF image: Meta downloads it from its own servers, so an address of
-your local network does not work) and an optional message tag (see the
-24-hour rule). Variables of the scene are allowed. A failure shows in red with
+your local network does not work). Variables of the scene are allowed. A failure shows in red with
 the reason; only this action fails, the rest of the scene goes on.
 
 ### Scene ideas

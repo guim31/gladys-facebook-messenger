@@ -7,9 +7,11 @@
 //   an ellipsis, so the user still gets it.
 // - An image by URL is a second message: Meta downloads it from its own
 //   servers, so the address must be public.
-// - `messaging_type`: UPDATE (a message of the page, inside the 24-hour window
-//   that opens each time the person writes to the page), or MESSAGE_TAG with
-//   one of the tags Meta allows outside that window, for their stated use only.
+// - `messaging_type: UPDATE`: a message of the page, inside the 24-hour window
+//   that opens each time the person writes to the page. No message tag: Meta
+//   retired CONFIRMED_EVENT_UPDATE, ACCOUNT_UPDATE and POST_PURCHASE_UPDATE in
+//   2026 (replaced by paid "utility message" templates), and HUMAN_AGENT is
+//   for humans. Outside the window nothing goes.
 // - A Gladys message is Markdown: it is turned into plain text. Its camera
 //   image (base64) is uploaded as an attachment after the text.
 // -----------------------------------------------------------------------------
@@ -18,7 +20,6 @@ import { psidLabel, resolveRecipient } from './config.js';
 import { ERROR_KINDS, GraphError } from './graph/errors.js';
 
 export const MAX_TEXT_LENGTH = 2000;
-export const MESSAGE_TAGS = ['ACCOUNT_UPDATE', 'CONFIRMED_EVENT_UPDATE', 'POST_PURCHASE_UPDATE'];
 const IMAGE_URL = /^https?:\/\/[^\s/]+\S*$/i;
 
 const asText = (value) =>
@@ -70,15 +71,16 @@ export function parseImage(file) {
 }
 
 /** The Send API fields that are not the message: who, and under which rule. */
-export function envelope(psid, tag) {
-  return {
-    recipient: { id: psid },
-    ...(tag ? { messaging_type: 'MESSAGE_TAG', tag } : { messaging_type: 'UPDATE' }),
-  };
+export function envelope(psid) {
+  return { recipient: { id: psid }, messaging_type: 'UPDATE' };
 }
 
-function recipientOf(value, config) {
-  const recipient = resolveRecipient(value, config.recipients);
+function recipientOf(value, config, { namesOnly = false } = {}) {
+  const found = resolveRecipient(value, config.recipients);
+  // "My account" is filled in by any user: only the names the admin listed,
+  // never a raw PSID (it would let a user make the page write to anyone).
+  const named = (entry) => entry.name.toLowerCase() === asText(value).toLowerCase();
+  const recipient = namesOnly && found && !config.recipients.some(named) ? null : found;
   if (!recipient) {
     const text = asText(value);
     throw new GraphError(ERROR_KINDS.UNKNOWN_RECIPIENT, 'Recipient not in the list', {
@@ -98,7 +100,6 @@ export function fromSceneAction(fields, config) {
   const recipient = recipientOf(fields?.recipient, config);
   const text = asText(fields?.text);
   const image = asText(fields?.image);
-  const tag = MESSAGE_TAGS.includes(fields?.tag) ? fields.tag : null;
   if (image && !IMAGE_URL.test(image)) {
     throw new GraphError(ERROR_KINDS.INVALID_IMAGE, 'Image is not an address');
   }
@@ -108,7 +109,7 @@ export function fromSceneAction(fields, config) {
   if (Array.from(text).length > MAX_TEXT_LENGTH) {
     throw new GraphError(ERROR_KINDS.TOO_LONG, 'Text over 2000 characters');
   }
-  const base = envelope(recipient.psid, tag);
+  const base = envelope(recipient.psid);
   const parts = [];
   if (text) {
     parts.push({ ...base, message: { text } });
@@ -131,14 +132,14 @@ export function fromSceneAction(fields, config) {
  * @returns {{ recipient: { name: string, psid: string }, parts: object[], image: object|null }}
  */
 export function fromGladysMessage(gladysMessage, contact, config) {
-  const recipient = recipientOf(contact.recipient, config);
+  const recipient = recipientOf(contact.recipient, config, { namesOnly: true });
   const { text, file } = gladysMessage ?? {};
   const body = fitText(plainText(text));
   const image = parseImage(file);
   if (body === '' && !image) {
     throw new GraphError(ERROR_KINDS.EMPTY_MESSAGE, 'Empty message');
   }
-  const base = envelope(recipient.psid, null);
+  const base = envelope(recipient.psid);
   return {
     recipient,
     parts: body ? [{ ...base, message: { text: body } }] : [],

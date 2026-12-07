@@ -57,7 +57,9 @@ wird.
 Drücke **Token prüfen und Unterhaltungen auflisten**: Die Integration prüft
 das Token und listet dann die letzten Personen mit ihrer PSID auf, die der
 Seite geschrieben haben (`Alice Martin = 1234567890123456`), und für jeden
-Empfänger der Liste, ob er in den letzten 24 Stunden geschrieben hat. Niemand
+Empfänger der Liste, ob seine Unterhaltung in den letzten 24 Stunden aktiv
+war (Aktivität der Seite zählt mit: Nur eine Nachricht der Person öffnet das
+Fenster). Niemand
 erhält eine Nachricht, nichts wird gezählt. Kopiere die PSIDs in das Feld
 **Empfänger**.
 
@@ -66,7 +68,7 @@ erhält eine Nachricht, nichts wird gezählt. Kopiere die PSIDs in das Feld
 - **Deine Gladys-Nachrichten** (die Nachrichten deiner Szenen, die Antworten
   von Gladys, ihre Systemnachrichten): nur, wenn du in deinem Gladys-Profil im
   Messenger-Block von „Mein Konto“ **Mein Empfänger** ausfüllst: einen Namen
-  aus der Empfängerliste oder deine PSID. Das Markdown wird zu einfachem Text;
+  aus der Empfängerliste (vom Administrator festgelegt). Das Markdown wird zu einfachem Text;
   ein Text mit mehr als 2000 Zeichen (die Grenze von Messenger) wird mit „…“
   gekürzt. Ein Kamerabild folgt als Foto direkt nach dem Text.
 - **Die Nachrichten der Szenenaktion.**
@@ -80,11 +82,11 @@ Subcode 2018278), und die Integration sagt es: „Alice hat der Seite seit 24 h
 nicht geschrieben“. Irgendetwas an die Seite zu schreiben (ein „Hallo“
 reicht) öffnet ein neues 24-Stunden-Fenster.
 
-Außerhalb des Fensters nimmt Meta nur Nachrichten mit einem **Nachrichten-Tag**
-an, und nur für den Zweck dieses Tags: Update zu einem bestätigten Ereignis,
-Konto-Update, Kauf-Update. Die Szenenaktion bietet diese drei Tags an; eine
-Hausmeldung passt zu keinem davon, und ein Missbrauch kann die Seite von Meta
-einschränken lassen. Gladys-Nachrichten tragen nie ein Tag.
+Außerhalb des Fensters geht nichts durch: Die Nachrichten-Tags, die das früher
+erlaubten (bestätigtes Ereignis, Konto, Kauf), hat Meta 2026 abgeschafft.
+Nutze den Auslöser **Messenger-Nachricht nicht gesendet** mit dem Grund
+„außerhalb des 24-Stunden-Fensters“, um die Meldung über einen anderen Kanal
+zu senden.
 
 ## Dashboard
 
@@ -116,9 +118,8 @@ der Knopf lassen sich jeweils in den Einstellungen des Widgets ausblenden.
 **Messenger-Nachricht senden**: der Empfänger (ein Name aus der Liste oder
 eine PSID), der Text (höchstens 2000 Zeichen), ein Bild (die öffentliche
 Adresse eines JPEG-, PNG- oder GIF-Bildes: Meta lädt es von seinen eigenen
-Servern herunter, eine Adresse deines lokalen Netzes funktioniert also nicht)
-und ein optionales Nachrichten-Tag (siehe die 24-Stunden-Regel). Variablen der
-Szene sind erlaubt. Ein Fehler erscheint rot mit dem Grund; nur diese Aktion
+Servern herunter, eine Adresse deines lokalen Netzes funktioniert also nicht).
+Variablen der Szene sind erlaubt. Ein Fehler erscheint rot mit dem Grund; nur diese Aktion
 schlägt fehl, der Rest der Szene läuft weiter.
 
 ### Szenenideen

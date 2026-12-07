@@ -57,7 +57,9 @@ lo acepta.
 Pulse **Comprobar el token y listar las conversaciones**: la integración
 comprueba el token y luego muestra las últimas personas que escribieron a la
 página con su PSID (`Alice Martin = 1234567890123456`) y, para cada
-destinatario de la lista, si escribió en las últimas 24 horas. Nadie recibe un
+destinatario de la lista, si su conversación estuvo activa en las últimas
+24 horas (la actividad de la página también cuenta: solo un mensaje de la
+persona abre la ventana). Nadie recibe un
 mensaje, no se cuenta nada. Copie los PSID en el campo **Destinatarios**.
 
 ## Lo que envía Gladys
@@ -65,7 +67,7 @@ mensaje, no se cuenta nada. Copie los PSID en el campo **Destinatarios**.
 - **Sus mensajes de Gladys** (los mensajes de sus escenas, las respuestas de
   Gladys, sus mensajes del sistema): solo si rellena **Mi destinatario** en su
   perfil de Gladys, en el bloque Messenger de «Mi cuenta»: un nombre de la
-  lista de destinatarios o su PSID. El Markdown se convierte en texto simple;
+  lista de destinatarios (fijada por el administrador). El Markdown se convierte en texto simple;
   un texto de más de 2000 caracteres (el límite de Messenger) se corta con
   «…». Una imagen de cámara sigue como foto, justo después del texto.
 - **Los mensajes de la acción de escena.**
@@ -79,12 +81,10 @@ persona a la página**. Fuera de esa ventana, Meta rechaza el mensaje (error
 página en 24 h». Escribir cualquier cosa a la página (basta un «hola») abre
 una nueva ventana de 24 horas.
 
-Fuera de la ventana, Meta solo acepta mensajes con una **etiqueta de
-mensaje**, y solo para el uso de esa etiqueta: actualización de un evento
-confirmado, actualización de cuenta, actualización de compra. La acción de
-escena ofrece estas tres etiquetas; una alerta del hogar no corresponde a
-ninguna, y un abuso puede hacer que Meta restrinja la página. Los mensajes de
-Gladys nunca llevan etiqueta.
+Fuera de la ventana no pasa nada: las etiquetas de mensaje que lo permitían
+(evento confirmado, cuenta, compra) fueron retiradas por Meta en 2026. Use el
+desencadenante **Mensaje de Messenger no enviado** con el motivo «fuera de la
+ventana de 24 horas» para enviar la alerta por otro canal.
 
 ## Panel
 
@@ -115,8 +115,7 @@ en los ajustes del widget.
 **Enviar un mensaje de Messenger**: el destinatario (un nombre de la lista o
 un PSID), el texto (2000 caracteres como máximo), una imagen (la dirección
 pública de una imagen JPEG, PNG o GIF: Meta la descarga desde sus propios
-servidores, así que una dirección de su red local no funciona) y una etiqueta
-de mensaje opcional (vea la regla de las 24 horas). Se admiten las variables
+servidores, así que una dirección de su red local no funciona). Se admiten las variables
 de la escena. Un fallo aparece en rojo con el motivo; solo falla esta acción,
 el resto de la escena continúa.
 

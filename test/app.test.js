@@ -151,11 +151,10 @@ test('outside the 24-hour window (10/2018278): red, named, the trigger tells it 
   // Refused after the token was accepted: not counted, the status stays green.
   assert.equal(w.app.history.count(), 0);
   assert.equal(w.fake.connectionStatus.connected, true);
-  // With an allowed tag, Meta takes it.
-  const tagged = await send(w, { recipient: 'Bob', text: 'x', tag: 'ACCOUNT_UPDATE' });
-  assert.equal(tagged.success, true);
-  assert.equal(w.graph.sent[0].messaging_type, 'MESSAGE_TAG');
-  assert.equal(w.graph.sent[0].tag, 'ACCOUNT_UPDATE');
+  // Once Bob writes to the page again, the message goes and the failure row clears.
+  w.graph.lastWrote[PSIDS.bob] = w.clock.time.getTime();
+  assert.equal((await send(w, { recipient: 'Bob', text: 'x' })).success, true);
+  assert.equal(w.graph.sent[0].messaging_type, 'UPDATE');
   assert.equal(rows(await widget(w))['Last failure'], undefined);
 });
 
@@ -289,8 +288,11 @@ test('Gladys messages go to the recipient of "My account", in plain text, acked 
     message: { text: 'Hello you' },
   });
   assert.ok(posts(w).every((call) => call.timeoutMs <= 4000));
-  // A PSID in "My account" works too.
-  await w.fake.sendMessage({ recipient: PSIDS.alice }, { text: 'x' });
+  // A raw PSID in "My account" is refused: only the names the admin listed.
+  const raw = await w.fake.sendMessage({ recipient: PSIDS.alice }, { text: 'x' });
+  assert.equal(raw.success, false);
+  assert.match(JSON.stringify(raw.error), /neither a recipient of the list/);
+  await w.fake.sendMessage({ recipient: 'Alice' }, { text: 'x' });
   assert.equal(w.graph.sent.length, 2);
   // No recipient: the user receives nothing, without error.
   assert.equal((await w.fake.sendMessage({}, { text: 'x' })).success, true);
@@ -338,7 +340,7 @@ test('the check: the page, the people who wrote with their PSID, the 24-hour win
     ack.data.message.en,
     `Token accepted for the page "${PAGE.name}". ` +
       `Latest people who wrote to the page (name = PSID): Alice Martin = ${PSIDS.alice}; Bob Durand = ${PSIDS.bob}. ` +
-      'Recipients: Alice active in the last 24 h; Bob not active in the last 24 h.',
+      'Recipients: Alice conversation active in the last 24 h; Bob no activity in 24 h, window closed.',
   );
   assert.equal(posts(w).length, 0);
   assert.equal(w.app.history.count(), 0);
@@ -397,4 +399,76 @@ test('a refused token stays red across reconnections, without a green blink', as
   await w.gladys.disconnect();
   await w.gladys.connect();
   assert.ok(w.fake.connectionStatuses.every((status) => status.connected === false));
+});
+
+test('a scene action holds in its deadline: no second try without time left', async (t) => {
+  let time = 0;
+  const w = await createWorld();
+  t.after(() => w.app.stop());
+  // A world on a clock the network moves: each failed try costs 10 s.
+  const { registerHandlers } = await import('../src/app.js');
+  const { createFakeGladys } = await import('@gladysassistant/integration-sdk/testing');
+  const gladys = createFakeGladys({ config: BASE_CONFIG });
+  const calls = [];
+  const request = async (url, options) => {
+    calls.push(url);
+    if (options.method === 'POST') {
+      time += options.timeoutMs;
+      throw Object.assign(new Error('timeout'), { code: 'ETIMEDOUT', sent: false });
+    }
+    return w.graph.request(url, options);
+  };
+  const app = registerHandlers(gladys, { request, store: w.store, clock: () => time });
+  t.after(() => app.stop());
+  await gladys.connect();
+  const ack = await gladys.fake.sceneAction(SCENE_ACTION_KEY, {
+    recipient: 'Alice',
+    text: 'x',
+    image: 'https://example.com/a.png',
+  });
+  assert.equal(ack.success, false);
+  // Text: 10 s, second try 10 s; then 5 s left: the image is not tried.
+  assert.equal(calls.filter((url) => url.endsWith('/messages')).length, 2);
+  assert.ok(time <= 25_000);
+});
+
+test('a permission code with an unknown subcode does not turn the status red', async (t) => {
+  const w = await world(t);
+  const { graphError } = await import('./helpers/fakeGraph.js');
+  w.graph.queue.push(
+    graphError(400, 10, '(#10) Another app is controlling this thread now', 2018300),
+  );
+  const ack = await send(w, { recipient: 'Alice', text: 'x' });
+  assert.equal(ack.success, false);
+  assert.match(ack.error.en, /message refused by Meta/);
+  assert.equal(w.fake.connectionStatus.connected, true);
+});
+
+test('stop() waits 5 s at most for an image upload, then flushes; nothing new goes after', async (t) => {
+  const w = await world(t);
+  let release;
+  w.graph.queue.push(undefined); // the text goes normally
+  const original = w.graph.request;
+  w.graph.request = async (url, options) => {
+    if (String(options.headers?.['content-type']).startsWith('multipart')) {
+      await new Promise((resolve) => {
+        release = resolve;
+      });
+    }
+    return original(url, options);
+  };
+  const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xd9]).toString('base64');
+  await w.fake.sendMessage(
+    { recipient: 'Alice' },
+    { text: 'x', file: `image/jpeg;base64,${jpeg}` },
+  );
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const stopping = w.app.stop();
+  await new Promise((resolve) => setImmediate(resolve));
+  t.mock.timers.tick(5000);
+  await stopping;
+  t.mock.timers.reset();
+  release?.();
+  const after = await send(w, { recipient: 'Alice', text: 'x' });
+  assert.equal(after.success, false);
 });

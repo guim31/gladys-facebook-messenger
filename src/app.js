@@ -2,7 +2,7 @@
 // The integration: wires the Gladys SDK to the Messenger Send API.
 //
 // - Scene action `send_message`: a text and/or an image by URL to one
-//   recipient (a name of the list or a PSID), with an optional message tag.
+//   recipient (a name of the list or a PSID).
 // - onSendMessage: Gladys sends a message to ONE user (a scene "Send a
 //   message", the replies of the brain, the system messages). Users who chose
 //   a recipient in "My account" receive it on Messenger; a camera image
@@ -55,8 +55,14 @@ export const TRIGGERS = {
 export const FAILURE_EVENT_INTERVAL_MS = 15 * 60 * 1000;
 // Gladys waits 5 s for the ack of a message: answer before, even if Meta is slow.
 export const MESSAGE_TIMEOUT_MS = 4000;
-// One call of the scene action or the check: two tries stay under their 30 s.
+// One call of the scene action or the check.
 export const ACTION_TIMEOUT_MS = 10_000;
+// The whole of a scene action (its parts and their second tries): under its 30 s.
+export const ACTION_DEADLINE_MS = 25_000;
+// No second try with less time left than this.
+export const RETRY_MIN_MS = 3000;
+// stop() waits that long at most for the image uploads (Docker kills after 10 s).
+export const STOP_WAIT_MS = 5000;
 // The camera image of a Gladys message goes after the ack: an upload may be slow.
 export const IMAGE_TIMEOUT_MS = 30_000;
 // People listed by the check (the action report stays readable).
@@ -70,7 +76,12 @@ export const MAX_PEOPLE = 10;
  * @param {() => Date} [options.now]
  */
 export function registerHandlers(gladys, options = {}) {
-  const { request = httpRequest, store = new Store(), now = () => new Date() } = options;
+  const {
+    request = httpRequest,
+    store = new Store(),
+    now = () => new Date(),
+    clock = () => performance.now(),
+  } = options;
 
   const history = new History({ store, now });
   const loaded = history.load();
@@ -257,20 +268,31 @@ export function registerHandlers(gladys, options = {}) {
    * counted when a part may be out, said on the widget, the trigger fired.
    * @param {string} origin `scene_action` or `gladys_message`
    * @param {(settings: object) => { recipient: object, parts: object[] }} build
-   * @param {{ timeoutMs: number, retry: boolean }} options
-   * @returns {Promise<{ recipient: object }>}
+   * @param {{ timeoutMs: number, deadlineMs?: number, retry: boolean, captured?: object }} options
+   *   `timeoutMs` bounds one call, `deadlineMs` all of them (second tries included);
+   *   `captured` reuses the configuration of an earlier part of the same message
+   * @returns {Promise<{ recipient: object, captured: object }>}
    */
-  async function deliver(origin, build, { timeoutMs, retry }) {
+  async function deliver(origin, build, { timeoutMs, deadlineMs = timeoutMs, retry, captured }) {
+    const deadline = clock() + deadlineMs;
+    const left = () => Math.min(timeoutMs, Math.floor(deadline - clock()));
     await loaded;
     // Captured once: a configuration saved meanwhile must not mix settings.
-    const settings = config;
-    const current = generation;
-    const sender = client;
+    const { settings, current, sender, error } = captured ?? {
+      settings: config,
+      current: generation,
+      sender: client,
+      error: configError,
+    };
+    const gladysMessage = origin === 'gladys_message';
     let recipient = null;
     let sent = 0;
     try {
-      if (configError) {
-        throw configError;
+      if (stopped) {
+        throw new GraphError(ERROR_KINDS.UNAVAILABLE, 'The integration is stopping');
+      }
+      if (error) {
+        throw error;
       }
       const built = build(settings);
       recipient = built.recipient;
@@ -280,15 +302,18 @@ export function registerHandlers(gladys, options = {}) {
         if (history.count() + inFlight >= settings.daily_limit) {
           throw new GraphError(ERROR_KINDS.DAILY_LIMIT, 'Daily cap reached');
         }
+        if (left() <= 0) {
+          throw new GraphError(ERROR_KINDS.UNREACHABLE, 'No time left before the deadline');
+        }
         inFlight += 1;
         try {
-          await sendPart(sender, part, timeoutMs);
+          await sendPart(sender, part, left());
         } catch (err) {
-          if (!retry || err?.kind !== ERROR_KINDS.UNREACHABLE) {
+          if (!retry || err?.kind !== ERROR_KINDS.UNREACHABLE || left() < RETRY_MIN_MS) {
             throw err;
           }
           logger.debug(`Meta not reached, second try: ${err.message}`);
-          await sendPart(sender, part, timeoutMs);
+          await sendPart(sender, part, left());
         } finally {
           // Released just before the message is recorded (no await in between).
           inFlight -= 1;
@@ -302,13 +327,17 @@ export function registerHandlers(gladys, options = {}) {
         history.recordSent({ uncertain: true });
       }
       history.recordFailure(err?.kind ?? 'unknown', recipient?.name ?? null);
-      await noteAccount(current, err);
+      // A Gladys message is acked within 5 s: the status is not waited for.
+      const noted = noteAccount(current, err);
+      if (!gladysMessage) {
+        await noted;
+      }
       deliveryLog.fail(`Message not sent (${origin}): ${err?.message}`);
       checkLimit(settings.daily_limit);
       refreshWidget();
       const event = failed(origin, err, recipient, settings);
       // A Gladys message is acked within 5 s: its trigger is not waited for.
-      if (origin !== 'gladys_message') {
+      if (!gladysMessage) {
         await event;
       }
       throw err;
@@ -317,11 +346,14 @@ export function registerHandlers(gladys, options = {}) {
       history.clearFailure();
       deliveryLog.ok();
       logger.debug(`Message sent (${origin})`);
-      await noteAccount(current, null);
+      const noted = noteAccount(current, null);
+      if (!gladysMessage) {
+        await noted;
+      }
       checkLimit(settings.daily_limit);
       refreshWidget();
     }
-    return { recipient };
+    return { recipient, captured: { settings, current, sender, error } };
   }
 
   function failed(origin, err, recipient, settings) {
@@ -436,8 +468,9 @@ export function registerHandlers(gladys, options = {}) {
     }
     let image = null;
     let recipient = null;
+    let captured;
     try {
-      ({ recipient } = await deliver(
+      ({ recipient, captured } = await deliver(
         'gladys_message',
         (settings) => {
           const built = fromGladysMessage(message, values, settings);
@@ -455,7 +488,8 @@ export function registerHandlers(gladys, options = {}) {
       const upload = deliver(
         'gladys_message',
         () => ({ recipient, parts: [{ image: image.image, envelope: image.envelope }] }),
-        { timeoutMs: IMAGE_TIMEOUT_MS, retry: false },
+        // The configuration of the text: a PSID belongs to one page.
+        { timeoutMs: IMAGE_TIMEOUT_MS, retry: false, captured },
       )
         .catch(() => {}) // already recorded, logged and given to the trigger
         .finally(() => background.delete(upload));
@@ -469,6 +503,7 @@ export function registerHandlers(gladys, options = {}) {
     try {
       await deliver('scene_action', (settings) => fromSceneAction(fields, settings), {
         timeoutMs: ACTION_TIMEOUT_MS,
+        deadlineMs: ACTION_DEADLINE_MS,
         retry: true,
       });
     } catch (err) {
@@ -536,7 +571,16 @@ export function registerHandlers(gladys, options = {}) {
     async stop() {
       stopped = true;
       generation += 1;
-      await Promise.all([...background]);
+      // Bounded: Docker kills the container 10 s after SIGTERM, the count must be flushed before.
+      let timer;
+      await Promise.race([
+        Promise.all([...background]),
+        new Promise((resolve) => {
+          timer = setTimeout(resolve, STOP_WAIT_MS);
+          timer.unref?.();
+        }),
+      ]);
+      clearTimeout(timer);
       await history.flush();
     },
   };

@@ -205,10 +205,10 @@
         "es": "Mensajes de Gladys en Messenger"
       },
       "description": {
-        "en": "Choose who receives on Messenger the messages Gladys sends you: a name of the recipient list of the configuration, or your PSID. Messenger only delivers them if you wrote to the page in the last 24 hours.",
-        "fr": "Choisissez qui reçoit sur Messenger les messages que Gladys vous envoie : un nom de la liste des destinataires de la configuration, ou votre PSID. Messenger ne les livre que si vous avez écrit à la page ces dernières 24 heures.",
-        "de": "Wähle, wer die Nachrichten, die Gladys dir sendet, auf Messenger erhält: ein Name aus der Empfängerliste der Konfiguration oder deine PSID. Messenger stellt sie nur zu, wenn du der Seite in den letzten 24 Stunden geschrieben hast.",
-        "es": "Elija quién recibe en Messenger los mensajes que Gladys le envía: un nombre de la lista de destinatarios de la configuración o su PSID. Messenger solo los entrega si usted escribió a la página en las últimas 24 horas."
+        "en": "Choose who receives on Messenger the messages Gladys sends you: a name of the recipient list of the configuration. Messenger only delivers them if that person wrote to the page in the last 24 hours.",
+        "fr": "Choisissez qui reçoit sur Messenger les messages que Gladys vous envoie : un nom de la liste des destinataires de la configuration. Messenger ne les livre que si cette personne a écrit à la page ces dernières 24 heures.",
+        "de": "Wähle, wer die Nachrichten, die Gladys dir sendet, auf Messenger erhält: ein Name aus der Empfängerliste der Konfiguration. Messenger stellt sie nur zu, wenn diese Person der Seite in den letzten 24 Stunden geschrieben hat.",
+        "es": "Elija quién recibe en Messenger los mensajes que Gladys le envía: un nombre de la lista de destinatarios de la configuración. Messenger solo los entrega si esa persona escribió a la página en las últimas 24 horas."
       }
     },
     {
@@ -332,52 +332,6 @@
             "es": "https://…"
           },
           "required": false
-        },
-        {
-          "key": "tag",
-          "type": "select",
-          "label": {
-            "en": "Message tag (optional)",
-            "fr": "Tag de message (facultatif)",
-            "de": "Nachrichten-Tag (optional)",
-            "es": "Etiqueta de mensaje (opcional)"
-          },
-          "description": {
-            "en": "Only to message a person outside the 24-hour window, and only for the use Meta allows for the tag: a misuse can get the page restricted.",
-            "fr": "Seulement pour écrire à une personne hors de la fenêtre de 24 heures, et uniquement pour l'usage que Meta autorise pour ce tag : un abus peut faire restreindre la page.",
-            "de": "Nur, um einer Person außerhalb des 24-Stunden-Fensters zu schreiben, und nur für den Zweck, den Meta für das Tag erlaubt: Ein Missbrauch kann die Seite einschränken lassen.",
-            "es": "Solo para escribir a una persona fuera de la ventana de 24 horas, y únicamente para el uso que Meta permite para la etiqueta: un abuso puede restringir la página."
-          },
-          "required": false,
-          "options": [
-            {
-              "value": "CONFIRMED_EVENT_UPDATE",
-              "label": {
-                "en": "Event update (CONFIRMED_EVENT_UPDATE)",
-                "fr": "Mise à jour d'événement (CONFIRMED_EVENT_UPDATE)",
-                "de": "Ereignis-Update (CONFIRMED_EVENT_UPDATE)",
-                "es": "Actualización de evento (CONFIRMED_EVENT_UPDATE)"
-              }
-            },
-            {
-              "value": "ACCOUNT_UPDATE",
-              "label": {
-                "en": "Account update (ACCOUNT_UPDATE)",
-                "fr": "Mise à jour de compte (ACCOUNT_UPDATE)",
-                "de": "Konto-Update (ACCOUNT_UPDATE)",
-                "es": "Actualización de cuenta (ACCOUNT_UPDATE)"
-              }
-            },
-            {
-              "value": "POST_PURCHASE_UPDATE",
-              "label": {
-                "en": "Purchase update (POST_PURCHASE_UPDATE)",
-                "fr": "Suivi d'achat (POST_PURCHASE_UPDATE)",
-                "de": "Kauf-Update (POST_PURCHASE_UPDATE)",
-                "es": "Actualización de compra (POST_PURCHASE_UPDATE)"
-              }
-            }
-          ]
         }
       ]
     }

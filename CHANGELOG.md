@@ -16,14 +16,13 @@ the notes of the version's GitHub Release.
   of Meta and a page access token (checked when the configuration is saved;
   the widget names the page).
 - Scene action "Send a Messenger message": a text and/or an image by URL to a
-  named recipient or a PSID, with an optional message tag for the uses Meta
-  allows outside the 24-hour window.
+  named recipient or a PSID.
 - Gladys messages forwarded on Messenger to the recipient each user picks in
-  "My account" (Markdown turned into plain text, long texts cut to 2000
+  "My account" among the names of the list (Markdown turned into plain text, long texts cut to 2000
   characters, camera images uploaded after the text).
 - Action "Check the token and list the conversations" and a widget button: the
   latest people who wrote to the page with their PSID, and whether each
-  recipient wrote in the last 24 hours. Nobody is messaged.
+  recipient's conversation was active in the last 24 hours. Nobody is messaged.
 - Readable errors for the rules of Meta: outside the 24-hour window, person
   unavailable, unknown PSID, app in development mode, user token instead of a
   page token, missing `pages_messaging` permission, rate limits.

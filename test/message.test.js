@@ -44,29 +44,22 @@ test('a Gladys image: data URI or bare, image/jpg read as image/jpeg', () => {
   assert.equal(parseImage(null), null);
 });
 
-test('the scene action: text, image, tag; refused locally when wrong', () => {
+test('the scene action: text and image, never a tag; refused locally when wrong', () => {
   const { recipient, parts } = fromSceneAction(
-    {
-      recipient: 'ALICE',
-      text: ' Hi ',
-      image: 'http://example.com/a.gif',
-      tag: 'CONFIRMED_EVENT_UPDATE',
-    },
+    { recipient: 'ALICE', text: ' Hi ', image: 'http://example.com/a.gif', tag: 'ACCOUNT_UPDATE' },
     config,
   );
   assert.deepEqual(recipient, { name: 'Alice', psid: PSIDS.alice });
   assert.deepEqual(parts[0], {
     recipient: { id: PSIDS.alice },
-    messaging_type: 'MESSAGE_TAG',
-    tag: 'CONFIRMED_EVENT_UPDATE',
+    messaging_type: 'UPDATE',
     message: { text: 'Hi' },
   });
   assert.equal(parts[1].message.attachment.payload.url, 'http://example.com/a.gif');
-  // An unknown tag is ignored: a normal message.
+  // A raw PSID is fine in a scene (the admin writes it).
   assert.equal(
-    fromSceneAction({ recipient: 'Alice', text: 'x', tag: 'HUMAN_AGENT' }, config).parts[0]
-      .messaging_type,
-    'UPDATE',
+    fromSceneAction({ recipient: PSIDS.bob, text: 'x' }, config).recipient.psid,
+    PSIDS.bob,
   );
   for (const [fields, kind] of [
     [{ recipient: 'Nobody', text: 'x' }, ERROR_KINDS.UNKNOWN_RECIPIENT],
@@ -101,6 +94,10 @@ test('a Gladys message: text in plain words, the image apart, nothing empty', ()
   assert.deepEqual(imageOnly.parts, []);
   assert.throws(() => fromGladysMessage({ text: ' ' }, contact, config), {
     kind: ERROR_KINDS.EMPTY_MESSAGE,
+  });
+  // "My account": the names of the list only, never a raw PSID.
+  assert.throws(() => fromGladysMessage({ text: 'x' }, { recipient: PSIDS.alice }, config), {
+    kind: ERROR_KINDS.UNKNOWN_RECIPIENT,
   });
 });
 

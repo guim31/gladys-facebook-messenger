@@ -278,10 +278,18 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
   fenêtre, 551 ou 200/1545041 et 10/2018108 personne injoignable, 100/2018001 PSID inconnu, 200/2018028 appli en
   développement, 4/17/32/613/80006 limites, 368 page bloquée, 1/2/1200/2022 et 5xx temporaires.
 - **Règle des 24 h** : `messaging_type: UPDATE` hors fenêtre → refus 10/2018278, raison `outside_window` du
-  déclencheur (pour basculer vers un autre canal). Les tags (`CONFIRMED_EVENT_UPDATE`, `ACCOUNT_UPDATE`,
-  `POST_PURCHASE_UPDATE`) ne sont proposés que dans l'action de scène, avec l'avertissement de Meta ; les
-  messages de Gladys n'en portent jamais (une alerte domotique n'entre dans aucun, risque de restriction).
-  `HUMAN_AGENT` exclu (réservé aux humains, permission à part).
+  déclencheur (pour basculer vers un autre canal). **Aucun tag** : Meta a retiré `CONFIRMED_EVENT_UPDATE`,
+  `ACCOUNT_UPDATE` et `POST_PURCHASE_UPDATE` en 2026 (remplacés par les « utility messages », modèles payants),
+  relevé par la relecture du 07/12/2026 ; `HUMAN_AGENT` est réservé aux humains.
+- « Mon destinataire » (rempli par tout utilisateur) n'accepte que les noms de la liste de l'administrateur,
+  jamais un PSID brut : sinon un utilisateur ferait écrire la page à n'importe qui. L'action de scène accepte un
+  PSID (seul l'admin crée des scènes).
+- `updated_time` d'une conversation bouge aussi quand la page écrit : le check dit « conversation active », pas
+  « fenêtre ouverte » ; seule l'absence d'activité prouve la fenêtre fermée.
+- Codes 10 et 200..299 : permission manquante (statut rouge) **seulement sans sous-code** ; avec un sous-code
+  inconnu (ex. 10/2018300, handover), refus ordinaire après acceptation du jeton.
+- Une action de scène tient dans une échéance de 25 s (parties et nouvel essai compris) ; `stop()` n'attend les
+  envois d'image que 5 s avant d'écrire `/data`.
 - Jeton d'utilisateur collé à la place du jeton de page : `GET /me?fields=id,name,category` le révèle (une
   page a `category`, un utilisateur non : erreur 100 « node type (User) », libellé non vérifié en réel). Un ID
   de page configuré doit être celui de `GET /me`.

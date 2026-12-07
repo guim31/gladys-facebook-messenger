@@ -10,7 +10,6 @@ import { readFile } from 'node:fs/promises';
 import { DEFAULT_CONFIG, LANGUAGES } from '../src/config.js';
 import { ACTION_KEY, SCENE_ACTION_KEY, TRIGGERS } from '../src/app.js';
 import { FAILURE_REASONS } from '../src/graph/errors.js';
-import { MESSAGE_TAGS } from '../src/message.js';
 import { WIDGET_KEY } from '../src/widgets.js';
 import { BASE_CONFIG, createWorld } from './helpers/world.js';
 
@@ -82,9 +81,9 @@ test('the "My account" block: an optional recipient', () => {
   assert.ok(fields.every((field) => field.default === undefined));
 });
 
-test('the tag select offers the tags of the code, and only those', () => {
-  const field = manifest.scene_actions[0].fields.find((entry) => entry.key === 'tag');
-  assert.deepEqual(field.options.map((option) => option.value).sort(), [...MESSAGE_TAGS].sort());
+test('no message tag is offered: Meta retired them in 2026', () => {
+  const keys = manifest.scene_actions[0].fields.map((entry) => entry.key);
+  assert.deepEqual(keys, ['recipient', 'text', 'image']);
 });
 
 test('the page token is a secret, required; the page ID is not', () => {

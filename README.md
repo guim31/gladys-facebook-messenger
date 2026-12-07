@@ -17,15 +17,15 @@ page, as a text, an image by URL, or a camera image.
 ## Features
 
 - **Scene action** _Send a Messenger message_: a text (2000 characters) and/or
-  an image address to a named recipient of the configuration or a PSID, with
-  an optional message tag (`CONFIRMED_EVENT_UPDATE`, `ACCOUNT_UPDATE`,
-  `POST_PURCHASE_UPDATE`) for the uses Meta allows outside the 24-hour window.
+  an image address to a named recipient of the configuration or a PSID.
 - **Gladys messages** (scenes "Send a message", answers of Gladys, system
   messages, camera images) forwarded to the recipient each user picks in
-  "My account" (a send-only communication channel).
+  "My account" among the names of the list (a send-only communication
+  channel).
 - **Check** action and widget button: the token is checked (`GET /me`), then
   the latest conversations of the page are listed with the PSID of each person
-  and whether each recipient wrote in the last 24 hours. Nobody is messaged.
+  and whether each recipient's conversation was active in the last 24 hours.
+  Nobody is messaged.
 - **Readable errors** for the rules of Meta: outside the 24-hour window
   (10/2018278), person unavailable (551/1545041), unknown PSID (100/2018001),
   app in development mode (200/2018028), invalid token (190), user token
@@ -63,8 +63,9 @@ PSIDs, and fill in the recipients. Each user picks their own recipient in
 
 - **Graph API `v24.0`**, pinned (Meta keeps a version two years at least). The
   token goes in the `Authorization: Bearer` header, never in a URL.
-- **Send**: `POST /{page-id | me}/messages` with `messaging_type: UPDATE`, or
-  `MESSAGE_TAG` and a tag. A camera image of a Gladys message is uploaded as
+- **Send**: `POST /{page-id | me}/messages` with `messaging_type: UPDATE`. No
+  message tag: Meta retired `CONFIRMED_EVENT_UPDATE`, `ACCOUNT_UPDATE` and
+  `POST_PURCHASE_UPDATE` in 2026. A camera image of a Gladys message is uploaded as
   `multipart/form-data` (`filedata`) after the text, once Gladys has its ack
   (it waits 5 s only).
 - **Check**: `GET /me?fields=id,name,category` (a user token has no `category`:
@@ -88,7 +89,7 @@ PSIDs, and fill in the recipients. Each user picks their own recipient in
   `POST /me/messages`. Both answers are fixtures (`test/fixtures/graph/`), and
   the integration reports them as a refused token.
 - **Simulated**: a successful send, the conversations, the 24-hour window, the
-  tags, the upload and the documented error codes come from an in-memory Graph
+  upload and the documented error codes come from an in-memory Graph
   API applying the rules of the documentation (`test/helpers/fakeGraph.js`).
 - **Not checked**: a real page, a real token, a message reaching Messenger, the
   exact wording of the errors Meta gives for a user token or an image it cannot
@@ -98,8 +99,8 @@ PSIDs, and fill in the recipients. Each user picks their own recipient in
 
 - Sending only: receiving messages (the webhook of Meta) is out of scope, so
   Gladys cannot answer what is written to the page.
-- The 24-hour rule of Meta: outside the window only tagged messages go, for
-  the use of the tag. Gladys messages are never tagged.
+- The 24-hour rule of Meta: outside the window nothing goes (the trigger
+  reason `outside_window` lets a scene switch to another channel).
 - 2000 characters of text per message; the image of the scene action must be a
   public address (Meta downloads it).
 - No device: Gladys gives communication integrations no Devices screen; the

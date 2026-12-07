@@ -25,7 +25,7 @@
 //   100 / 2018001             no matching user found (a wrong PSID)
 //   200 / 2018028, 2018027    app in development: only its admins, developers
 //                             and testers can be messaged
-//   10, 200..299              permission missing (pages_messaging)
+//   10, 200..299 (no subcode) permission missing (pages_messaging)
 //   368                       page temporarily blocked for policy reasons
 //   4, 17, 32, 613, 80006     rate limits
 //   1, 2, 1200, 2022, 5xx     temporary failures
@@ -91,7 +91,8 @@ export function graphError({ status, body }) {
   if (code === 368) {
     return make(ERROR_KINDS.PAGE_BLOCKED);
   }
-  if (code === 10 || (code >= 200 && code <= 299)) {
+  // A subcode names a case about one thread or person (handover…), not the token.
+  if ((code === 10 || (code >= 200 && code <= 299)) && subcode === undefined) {
     return make(ERROR_KINDS.PERMISSION_MISSING, { detail: text.slice(0, 80) || label });
   }
   if (code === 100 && /node type \(User\)/i.test(text)) {

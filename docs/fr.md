@@ -57,7 +57,9 @@ accepté.
 Appuyez sur **Vérifier le jeton et lister les conversations** : l'intégration
 vérifie le jeton, puis liste les dernières personnes qui ont écrit à la page
 avec leur PSID (`Alice Martin = 1234567890123456`), et pour chaque
-destinataire de la liste s'il a écrit ces dernières 24 heures. Personne ne
+destinataire de la liste si sa conversation a été active ces dernières
+24 heures (l'activité de la page compte aussi : seul un message de la
+personne ouvre la fenêtre). Personne ne
 reçoit de message, rien n'est compté. Recopiez les PSID dans le champ
 **Destinataires**.
 
@@ -66,7 +68,7 @@ reçoit de message, rien n'est compté. Recopiez les PSID dans le champ
 - **Vos messages Gladys** (les messages de vos scènes, les réponses de Gladys,
   ses messages système) : seulement si vous remplissez **Mon destinataire**
   dans votre profil Gladys, sous le bloc Messenger de « Mon compte » : un nom
-  de la liste des destinataires, ou votre PSID. Le Markdown devient du texte
+  de la liste des destinataires (fixée par l'administrateur). Le Markdown devient du texte
   simple ; un texte de plus de 2000 caractères (la limite de Messenger) est
   coupé avec « … ». Une image de caméra suit en photo, juste après le texte.
 - **Les messages de l'action de scène.**
@@ -80,11 +82,10 @@ cette personne à la page**. Hors de cette fenêtre, Meta refuse le message
 écrit à la page depuis 24 h ». Écrire n'importe quoi à la page (un « salut »
 suffit) ouvre une nouvelle fenêtre de 24 heures.
 
-Hors de la fenêtre, Meta n'accepte que les messages portant un **tag de
-message**, et seulement pour l'usage de ce tag : mise à jour d'un événement
-confirmé, mise à jour de compte, suivi d'achat. L'action de scène propose ces
-trois tags ; une alerte de la maison n'entre dans aucun, et un abus peut faire
-restreindre la page par Meta. Les messages de Gladys ne portent jamais de tag.
+Hors de la fenêtre, rien ne passe : les tags de message qui le permettaient
+(événement confirmé, compte, suivi d'achat) ont été retirés par Meta en 2026.
+Utilisez le déclencheur **Message Messenger non envoyé** avec la raison « hors
+de la fenêtre de 24 heures » pour envoyer l'alerte par un autre canal.
 
 ## Tableau de bord
 
@@ -115,8 +116,7 @@ lance la vérification ci-dessus. La ligne d'échec et le bouton peuvent chacun
 **Envoyer un message Messenger** : le destinataire (un nom de la liste, ou un
 PSID), le texte (2000 caractères au plus), une image (l'adresse publique d'une
 image JPEG, PNG ou GIF : Meta la télécharge depuis ses propres serveurs, une
-adresse de votre réseau local ne marche donc pas) et un tag de message
-facultatif (voir la règle des 24 heures). Les variables de la scène sont
+adresse de votre réseau local ne marche donc pas). Les variables de la scène sont
 permises. Un échec s'affiche en rouge avec la raison ; seule cette action
 échoue, la suite de la scène continue.
 
