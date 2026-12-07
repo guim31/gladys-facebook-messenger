@@ -31,16 +31,19 @@ pushing.
 ## Architecture
 
 ```
-index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
-src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
-src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
-gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+index.js                          SDK wiring only: registerHandlers() then connect()
+src/app.js                        handlers: scene action, onSendMessage, check action, widget, triggers, cap
+src/graph/client.js               Graph API v24.0: GET /me, conversations, POST messages (JSON or upload)
+src/graph/errors.js               error kinds, the account kinds (red status), trigger reasons
+src/graph/http.js                 HTTPS request with a deadline, says whether the body left; multipart
+src/message.js                    scene fields / Gladys message → Send API parts (2000 chars, tags, image)
+src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults), recipients, "My account"
+src/history.js                    sliding 24 h count, last sent, last failure (persisted by src/store.js)
+src/store.js, src/log.js          /data/messenger-state.json; repeated failures logged once
+src/texts.js, src/widgets.js      four-language texts; the dashboard widget
+gladys-assistant-integration.json manifest (type communication, contact_schema, scene action, triggers, widget)
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys (same sections)
+test/                             node --test, fake Gladys of the SDK + test/helpers/fakeGraph.js
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
 
@@ -259,3 +262,34 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - Docs `en`, `fr`, `de`, `es` avec les mêmes sections.
 - Chauffe, ouverture, sécurité : ne rien rendre pilotable « comme un thermostat » ou par un assistant
   vocal quand une erreur serait dangereuse (leçon d'OctoPrint).
+
+## Facebook Messenger (intégration)
+
+- Type `communication` (`messaging.receive: false`), comme gladys-firebase-messaging : c'est le seul moyen de
+  recevoir les messages de Gladys (`onSendMessage`), et ce type **n'a pas d'appareils** (pas d'écran
+  Appareils/Découverte). Les « appareils » du brief (messages sur 24 h, dernier envoi, dernière erreur) sont donc
+  dans le widget. `gladys_version >=5.2.0` (type et `contact_schema`).
+- Graph API **`v24.0`** figée (`GRAPH_VERSION`). Le 07/12/2026, v19 à v27 répondaient encore, v28 non ; une
+  version expirée est redirigée par Meta vers la plus ancienne en vigueur. Jeton dans `Authorization: Bearer`,
+  jamais dans l'URL.
+- Réponse réelle relevée le 07/12/2026 sans page (`test/fixtures/graph/`) : jeton invalide → **HTTP 401**, code
+  190, « Invalid OAuth access token - Cannot parse access token », sur `GET /me` comme sur `POST /me/messages`.
+  Sans jeton : code 2500. Le reste des codes vient de la documentation (non vérifié en réel) : 10/2018278 hors
+  fenêtre, 551 ou 200/1545041 et 10/2018108 personne injoignable, 100/2018001 PSID inconnu, 200/2018028 appli en
+  développement, 4/17/32/613/80006 limites, 368 page bloquée, 1/2/1200/2022 et 5xx temporaires.
+- **Règle des 24 h** : `messaging_type: UPDATE` hors fenêtre → refus 10/2018278, raison `outside_window` du
+  déclencheur (pour basculer vers un autre canal). Les tags (`CONFIRMED_EVENT_UPDATE`, `ACCOUNT_UPDATE`,
+  `POST_PURCHASE_UPDATE`) ne sont proposés que dans l'action de scène, avec l'avertissement de Meta ; les
+  messages de Gladys n'en portent jamais (une alerte domotique n'entre dans aucun, risque de restriction).
+  `HUMAN_AGENT` exclu (réservé aux humains, permission à part).
+- Jeton d'utilisateur collé à la place du jeton de page : `GET /me?fields=id,name,category` le révèle (une
+  page a `category`, un utilisateur non : erreur 100 « node type (User) », libellé non vérifié en réel). Un ID
+  de page configuré doit être celui de `GET /me`.
+- L'action « Vérifier » liste les conversations (`/conversations?platform=messenger`) : c'est le seul moyen
+  simple d'obtenir les PSID sans webhook. Son échec (permission) rend l'action rouge mais ne touche pas au
+  statut si `GET /me` a réussi.
+- Image de caméra d'un message Gladys : envoyée **après l'acquittement** (Gladys attend 5 s), en
+  `multipart/form-data` (`filedata`, `message` = attachment image sans URL). Comptée dans le plafond comme le
+  texte ; chaque partie (texte, image) compte un message.
+- Refus après acceptation du jeton (hors fenêtre, PSID inconnu, image refusée…) : `tokenAccepted`, le statut
+  repasse au vert. Limite de débit et 5xx ne prouvent rien.

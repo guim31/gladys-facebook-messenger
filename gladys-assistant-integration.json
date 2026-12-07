@@ -1,177 +1,641 @@
 {
   "manifest_version": 1,
-  "type": "device",
-  "name": "Demo Devices Template",
+  "type": "communication",
+  "name": "Facebook Messenger",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Messenger messages from your Facebook page: Gladys messages and scenes, with the Send API of Meta.",
+    "fr": "Messages Messenger depuis votre page Facebook : messages de Gladys et scènes, via l'API de Meta.",
+    "de": "Messenger-Nachrichten von deiner Facebook-Seite: Gladys-Nachrichten und Szenen, über die Meta-API.",
+    "es": "Mensajes de Messenger desde su página de Facebook: mensajes de Gladys y escenas, con la API de Meta."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
-  "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "docker_image": "ghcr.io/guim31/gladys-facebook-messenger:1.0.0",
+  "gladys_version": ">=5.2.0",
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-facebook-messenger/main/cover.png",
+  "categories": ["notifications", "services"],
+  "transports": ["cloud"],
+  "messaging": {
+    "receive": false
+  },
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Connect your Facebook page",
+        "fr": "Connecter votre page Facebook",
+        "de": "Deine Facebook-Seite verbinden",
+        "es": "Conectar su página de Facebook"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Create a Meta app of type Business with the Messenger product, connect your page and generate its page access token (pages_messaging permission). A person must first write to the page: Messenger then gives them a PSID, listed by the check action below.",
+        "fr": "Créez une appli Meta de type Business avec le produit Messenger, connectez votre page et générez son jeton d'accès de page (permission pages_messaging). Une personne doit d'abord écrire à la page : Messenger lui donne alors un PSID, listé par l'action de vérification ci-dessous.",
+        "de": "Erstelle eine Meta-App vom Typ Business mit dem Produkt Messenger, verbinde deine Seite und erzeuge ihr Seiten-Zugriffstoken (Berechtigung pages_messaging). Eine Person muss der Seite zuerst schreiben: Messenger gibt ihr dann eine PSID, die die Prüfaktion unten auflistet.",
+        "es": "Cree una aplicación de Meta de tipo Business con el producto Messenger, conecte su página y genere su token de acceso de página (permiso pages_messaging). Una persona debe escribir primero a la página: Messenger le da entonces un PSID, que la acción de comprobación de abajo muestra."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://developers.facebook.com/apps/",
+          "label": {
+            "en": "Meta apps",
+            "fr": "Applis Meta",
+            "de": "Meta-Apps",
+            "es": "Aplicaciones de Meta"
+          }
+        },
+        {
+          "url": "https://developers.facebook.com/docs/messenger-platform/send-messages",
+          "label": {
+            "en": "Send API documentation",
+            "fr": "Documentation de la Send API",
+            "de": "Send-API-Dokumentation",
+            "es": "Documentación de la Send API"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "page_token",
+      "type": "secret",
+      "label": {
+        "en": "Page access token",
+        "fr": "Jeton d'accès de page",
+        "de": "Seiten-Zugriffstoken",
+        "es": "Token de acceso de página"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "description": {
+        "en": "The token of the page, not your user token. Stored by Gladys, never written in the logs.",
+        "fr": "Le jeton de la page, pas votre jeton d'utilisateur. Conservé par Gladys, jamais écrit dans les journaux.",
+        "de": "Das Token der Seite, nicht dein Benutzertoken. Von Gladys gespeichert, nie in die Protokolle geschrieben.",
+        "es": "El token de la página, no su token de usuario. Lo guarda Gladys, nunca se escribe en los registros."
+      },
+      "required": true
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "key": "page_id",
+      "type": "string",
+      "label": {
+        "en": "Page ID (optional)",
+        "fr": "ID de la page (facultatif)",
+        "de": "Seiten-ID (optional)",
+        "es": "ID de la página (opcional)"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
+      "description": {
+        "en": "Empty: the page of the token. Filled in: the token must belong to this page.",
+        "fr": "Vide : la page du jeton. Rempli : le jeton doit appartenir à cette page.",
+        "de": "Leer: die Seite des Tokens. Ausgefüllt: Das Token muss zu dieser Seite gehören.",
+        "es": "Vacío: la página del token. Relleno: el token debe pertenecer a esta página."
+      },
+      "placeholder": {
+        "en": "123456789012345",
+        "fr": "123456789012345",
+        "de": "123456789012345",
+        "es": "123456789012345"
+      },
+      "required": false
     },
     {
-      "key": "unit",
+      "key": "recipients",
+      "type": "string",
+      "label": {
+        "en": "Recipients",
+        "fr": "Destinataires",
+        "de": "Empfänger",
+        "es": "Destinatarios"
+      },
+      "description": {
+        "en": "Name = PSID, separated by semicolons, e.g. \"Alice = 1234567890123456; Bob = 6543210987654321\". 20 at most.",
+        "fr": "Nom = PSID, séparés par des points-virgules, par ex. « Alice = 1234567890123456; Bob = 6543210987654321 ». 20 au plus.",
+        "de": "Name = PSID, durch Semikolons getrennt, z. B. „Alice = 1234567890123456; Bob = 6543210987654321“. Höchstens 20.",
+        "es": "Nombre = PSID, separados por punto y coma, p. ej. «Alice = 1234567890123456; Bob = 6543210987654321». 20 como máximo."
+      },
+      "placeholder": {
+        "en": "Alice = PSID",
+        "fr": "Alice = PSID",
+        "de": "Alice = PSID",
+        "es": "Alice = PSID"
+      },
+      "required": false
+    },
+    {
+      "key": "daily_limit",
+      "type": "number",
+      "label": {
+        "en": "Daily cap (messages per 24 h)",
+        "fr": "Plafond quotidien (messages sur 24 h)",
+        "de": "Tageslimit (Nachrichten pro 24 h)",
+        "es": "Límite diario (mensajes en 24 h)"
+      },
+      "description": {
+        "en": "Beyond it, nothing is sent until the oldest message is 24 h old. Protects the page from a scene that loops.",
+        "fr": "Au-delà, rien n'est envoyé jusqu'à ce que le plus ancien message ait 24 h. Protège la page d'une scène qui boucle.",
+        "de": "Darüber hinaus wird nichts gesendet, bis die älteste Nachricht 24 h alt ist. Schützt die Seite vor einer Szene in Endlosschleife.",
+        "es": "Por encima, no se envía nada hasta que el mensaje más antiguo tenga 24 h. Protege la página de una escena en bucle."
+      },
+      "required": false,
+      "default": 100,
+      "min": 1,
+      "max": 10000
+    },
+    {
+      "key": "language",
       "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
-    },
-    {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": {
+        "en": "Language of the integration texts",
+        "fr": "Langue des textes de l'intégration",
+        "de": "Sprache der Texte der Integration",
+        "es": "Idioma de los textos de la integración"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "Used for the errors given to the triggers.",
+        "fr": "Pour les erreurs transmises aux déclencheurs.",
+        "de": "Für die an die Auslöser übergebenen Fehler.",
+        "es": "Para los errores que reciben los desencadenantes."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": "fr",
+      "options": [
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
+        }
+      ]
+    }
+  ],
+  "contact_schema": [
+    {
+      "key": "intro",
+      "type": "section",
+      "label": {
+        "en": "Gladys messages on Messenger",
+        "fr": "Messages de Gladys sur Messenger",
+        "de": "Gladys-Nachrichten auf Messenger",
+        "es": "Mensajes de Gladys en Messenger"
+      },
+      "description": {
+        "en": "Choose who receives on Messenger the messages Gladys sends you: a name of the recipient list of the configuration, or your PSID. Messenger only delivers them if you wrote to the page in the last 24 hours.",
+        "fr": "Choisissez qui reçoit sur Messenger les messages que Gladys vous envoie : un nom de la liste des destinataires de la configuration, ou votre PSID. Messenger ne les livre que si vous avez écrit à la page ces dernières 24 heures.",
+        "de": "Wähle, wer die Nachrichten, die Gladys dir sendet, auf Messenger erhält: ein Name aus der Empfängerliste der Konfiguration oder deine PSID. Messenger stellt sie nur zu, wenn du der Seite in den letzten 24 Stunden geschrieben hast.",
+        "es": "Elija quién recibe en Messenger los mensajes que Gladys le envía: un nombre de la lista de destinatarios de la configuración o su PSID. Messenger solo los entrega si usted escribió a la página en las últimas 24 horas."
+      }
+    },
+    {
+      "key": "recipient",
+      "type": "string",
+      "label": {
+        "en": "My recipient",
+        "fr": "Mon destinataire",
+        "de": "Mein Empfänger",
+        "es": "Mi destinatario"
+      },
+      "description": {
+        "en": "Empty: Gladys messages do not reach you through Messenger.",
+        "fr": "Vide : les messages de Gladys ne vous parviennent pas par Messenger.",
+        "de": "Leer: Gladys-Nachrichten erreichen dich nicht über Messenger.",
+        "es": "Vacío: los mensajes de Gladys no le llegan por Messenger."
+      },
+      "placeholder": {
+        "en": "Alice",
+        "fr": "Alice",
+        "de": "Alice",
+        "es": "Alice"
+      },
+      "required": false
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
+      "key": "test_connection",
+      "label": {
+        "en": "Check the token and list the conversations",
+        "fr": "Vérifier le jeton et lister les conversations",
+        "de": "Token prüfen und Unterhaltungen auflisten",
+        "es": "Comprobar el token y listar las conversaciones"
+      },
+      "description": {
+        "en": "Checks the page token, then lists the latest people who wrote to the page with their PSID, and whether each recipient wrote in the last 24 h. Nobody is messaged.",
+        "fr": "Vérifie le jeton de page, puis liste les dernières personnes qui ont écrit à la page avec leur PSID, et si chaque destinataire a écrit ces dernières 24 h. Personne ne reçoit de message.",
+        "de": "Prüft das Seitentoken und listet dann die letzten Personen mit ihrer PSID auf, die der Seite geschrieben haben, und ob jeder Empfänger in den letzten 24 h geschrieben hat. Niemand erhält eine Nachricht.",
+        "es": "Comprueba el token de página y luego muestra las últimas personas que escribieron a la página con su PSID, y si cada destinatario escribió en las últimas 24 h. Nadie recibe un mensaje."
+      },
       "timeout_seconds": 30
-    },
+    }
+  ],
+  "scene_actions": [
     {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
+      "key": "send_message",
+      "label": {
+        "en": "Send a Messenger message",
+        "fr": "Envoyer un message Messenger",
+        "de": "Messenger-Nachricht senden",
+        "es": "Enviar un mensaje de Messenger"
+      },
+      "description": {
+        "en": "A text and/or an image to one person, from your Facebook page.",
+        "fr": "Un texte et/ou une image à une personne, depuis votre page Facebook.",
+        "de": "Ein Text und/oder ein Bild an eine Person, von deiner Facebook-Seite.",
+        "es": "Un texto y/o una imagen a una persona, desde su página de Facebook."
+      },
+      "timeout_seconds": 30,
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "key": "recipient",
+          "type": "string",
+          "label": {
+            "en": "Recipient",
+            "fr": "Destinataire",
+            "de": "Empfänger",
+            "es": "Destinatario"
+          },
+          "description": {
+            "en": "A name of the recipient list, or a PSID.",
+            "fr": "Un nom de la liste des destinataires, ou un PSID.",
+            "de": "Ein Name aus der Empfängerliste oder eine PSID.",
+            "es": "Un nombre de la lista de destinatarios o un PSID."
+          },
+          "placeholder": {
+            "en": "Alice",
+            "fr": "Alice",
+            "de": "Alice",
+            "es": "Alice"
+          },
           "required": true
+        },
+        {
+          "key": "text",
+          "type": "string",
+          "label": {
+            "en": "Text",
+            "fr": "Texte",
+            "de": "Text",
+            "es": "Texto"
+          },
+          "description": {
+            "en": "2000 characters at most.",
+            "fr": "2000 caractères au plus.",
+            "de": "Höchstens 2000 Zeichen.",
+            "es": "2000 caracteres como máximo."
+          },
+          "required": false
+        },
+        {
+          "key": "image",
+          "type": "string",
+          "label": {
+            "en": "Image (optional)",
+            "fr": "Image (facultative)",
+            "de": "Bild (optional)",
+            "es": "Imagen (opcional)"
+          },
+          "description": {
+            "en": "Public address of a JPEG, PNG or GIF image: Meta downloads it from its own servers.",
+            "fr": "Adresse publique d'une image JPEG, PNG ou GIF : Meta la télécharge depuis ses propres serveurs.",
+            "de": "Öffentliche Adresse eines JPEG-, PNG- oder GIF-Bildes: Meta lädt es von seinen eigenen Servern herunter.",
+            "es": "Dirección pública de una imagen JPEG, PNG o GIF: Meta la descarga desde sus propios servidores."
+          },
+          "placeholder": {
+            "en": "https://…",
+            "fr": "https://…",
+            "de": "https://…",
+            "es": "https://…"
+          },
+          "required": false
+        },
+        {
+          "key": "tag",
+          "type": "select",
+          "label": {
+            "en": "Message tag (optional)",
+            "fr": "Tag de message (facultatif)",
+            "de": "Nachrichten-Tag (optional)",
+            "es": "Etiqueta de mensaje (opcional)"
+          },
+          "description": {
+            "en": "Only to message a person outside the 24-hour window, and only for the use Meta allows for the tag: a misuse can get the page restricted.",
+            "fr": "Seulement pour écrire à une personne hors de la fenêtre de 24 heures, et uniquement pour l'usage que Meta autorise pour ce tag : un abus peut faire restreindre la page.",
+            "de": "Nur, um einer Person außerhalb des 24-Stunden-Fensters zu schreiben, und nur für den Zweck, den Meta für das Tag erlaubt: Ein Missbrauch kann die Seite einschränken lassen.",
+            "es": "Solo para escribir a una persona fuera de la ventana de 24 horas, y únicamente para el uso que Meta permite para la etiqueta: un abuso puede restringir la página."
+          },
+          "required": false,
+          "options": [
+            {
+              "value": "CONFIRMED_EVENT_UPDATE",
+              "label": {
+                "en": "Event update (CONFIRMED_EVENT_UPDATE)",
+                "fr": "Mise à jour d'événement (CONFIRMED_EVENT_UPDATE)",
+                "de": "Ereignis-Update (CONFIRMED_EVENT_UPDATE)",
+                "es": "Actualización de evento (CONFIRMED_EVENT_UPDATE)"
+              }
+            },
+            {
+              "value": "ACCOUNT_UPDATE",
+              "label": {
+                "en": "Account update (ACCOUNT_UPDATE)",
+                "fr": "Mise à jour de compte (ACCOUNT_UPDATE)",
+                "de": "Konto-Update (ACCOUNT_UPDATE)",
+                "es": "Actualización de cuenta (ACCOUNT_UPDATE)"
+              }
+            },
+            {
+              "value": "POST_PURCHASE_UPDATE",
+              "label": {
+                "en": "Purchase update (POST_PURCHASE_UPDATE)",
+                "fr": "Suivi d'achat (POST_PURCHASE_UPDATE)",
+                "de": "Kauf-Update (POST_PURCHASE_UPDATE)",
+                "es": "Actualización de compra (POST_PURCHASE_UPDATE)"
+              }
+            }
+          ]
         }
       ]
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "delivery_failed",
+      "label": {
+        "en": "Messenger message not sent",
+        "fr": "Message Messenger non envoyé",
+        "de": "Messenger-Nachricht nicht gesendet",
+        "es": "Mensaje de Messenger no enviado"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "A message could not be sent. At most once per reason every 15 minutes.",
+        "fr": "Un message n'a pas pu être envoyé. Au plus une fois par raison toutes les 15 minutes.",
+        "de": "Eine Nachricht konnte nicht gesendet werden. Höchstens einmal pro Grund alle 15 Minuten.",
+        "es": "No se ha podido enviar un mensaje. Como máximo una vez por motivo cada 15 minutos."
       },
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "key": "reason",
+          "type": "multi_select",
+          "label": {
+            "en": "Reason",
+            "fr": "Raison",
+            "de": "Grund",
+            "es": "Motivo"
+          },
+          "options": [
+            {
+              "value": "configuration",
+              "label": {
+                "en": "Configuration incomplete",
+                "fr": "Configuration incomplète",
+                "de": "Konfiguration unvollständig",
+                "es": "Configuración incompleta"
+              }
+            },
+            {
+              "value": "token",
+              "label": {
+                "en": "Page token refused",
+                "fr": "Jeton de page refusé",
+                "de": "Seitentoken abgelehnt",
+                "es": "Token de página rechazado"
+              }
+            },
+            {
+              "value": "outside_window",
+              "label": {
+                "en": "Outside the 24-hour window",
+                "fr": "Hors de la fenêtre de 24 heures",
+                "de": "Außerhalb des 24-Stunden-Fensters",
+                "es": "Fuera de la ventana de 24 horas"
+              }
+            },
+            {
+              "value": "recipient",
+              "label": {
+                "en": "Recipient refused",
+                "fr": "Destinataire refusé",
+                "de": "Empfänger abgelehnt",
+                "es": "Destinatario rechazado"
+              }
+            },
+            {
+              "value": "message",
+              "label": {
+                "en": "Message refused",
+                "fr": "Message refusé",
+                "de": "Nachricht abgelehnt",
+                "es": "Mensaje rechazado"
+              }
+            },
+            {
+              "value": "daily_limit",
+              "label": {
+                "en": "Daily cap reached",
+                "fr": "Plafond quotidien atteint",
+                "de": "Tageslimit erreicht",
+                "es": "Límite diario alcanzado"
+              }
+            },
+            {
+              "value": "rate_limited",
+              "label": {
+                "en": "Too many messages for Meta",
+                "fr": "Trop de messages pour Meta",
+                "de": "Zu viele Nachrichten für Meta",
+                "es": "Demasiados mensajes para Meta"
+              }
+            },
+            {
+              "value": "unavailable",
+              "label": {
+                "en": "Meta unavailable",
+                "fr": "Meta indisponible",
+                "de": "Meta nicht verfügbar",
+                "es": "Meta no disponible"
+              }
+            },
+            {
+              "value": "uncertain",
+              "label": {
+                "en": "No answer from Meta",
+                "fr": "Pas de réponse de Meta",
+                "de": "Keine Antwort von Meta",
+                "es": "Sin respuesta de Meta"
+              }
+            }
+          ]
         },
         {
-          "key": "target",
+          "key": "origin",
           "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "label": {
+            "en": "Sent by",
+            "fr": "Envoyé par",
+            "de": "Gesendet von",
+            "es": "Enviado por"
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "gladys_message",
+              "label": {
+                "en": "A Gladys message",
+                "fr": "Un message de Gladys",
+                "de": "Eine Gladys-Nachricht",
+                "es": "Un mensaje de Gladys"
+              }
+            },
+            {
+              "value": "scene_action",
+              "label": {
+                "en": "The Messenger scene action",
+                "fr": "L'action de scène Messenger",
+                "de": "Die Messenger-Szenenaktion",
+                "es": "La acción de escena de Messenger"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "reason",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Reason",
+            "fr": "Raison",
+            "de": "Grund",
+            "es": "Motivo"
+          }
+        },
+        {
+          "key": "origin",
+          "type": "string",
+          "label": {
+            "en": "Sent by",
+            "fr": "Envoyé par",
+            "de": "Gesendet von",
+            "es": "Enviado por"
+          }
+        },
+        {
+          "key": "recipient",
+          "type": "string",
+          "label": {
+            "en": "Recipient",
+            "fr": "Destinataire",
+            "de": "Empfänger",
+            "es": "Destinatario"
+          }
+        },
+        {
+          "key": "error",
+          "type": "string",
+          "label": {
+            "en": "Error",
+            "fr": "Erreur",
+            "de": "Fehler",
+            "es": "Error"
+          }
         }
       ]
-    }
-  ],
-  "scene_actions": [
+    },
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "daily_limit_reached",
+      "label": {
+        "en": "Messenger daily cap reached",
+        "fr": "Plafond quotidien Messenger atteint",
+        "de": "Messenger-Tageslimit erreicht",
+        "es": "Límite diario de Messenger alcanzado"
       },
-      "timeout_seconds": 15,
-      "fields": [
+      "description": {
+        "en": "The messages of the last 24 h reached the cap of the configuration. Once, until the count drops below.",
+        "fr": "Les messages des dernières 24 h ont atteint le plafond de la configuration. Une fois, jusqu'à ce que le compte redescende.",
+        "de": "Die Nachrichten der letzten 24 h haben das Limit der Konfiguration erreicht. Einmal, bis die Zahl wieder sinkt.",
+        "es": "Los mensajes de las últimas 24 h han alcanzado el límite de la configuración. Una vez, hasta que el número baje."
+      },
+      "variables": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ],
-      "outputs": [
-        {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "limit",
+          "type": "number",
+          "label": {
+            "en": "Daily cap",
+            "fr": "Plafond quotidien",
+            "de": "Tageslimit",
+            "es": "Límite diario"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "facebook_messenger",
+      "label": {
+        "en": "Facebook Messenger",
+        "fr": "Facebook Messenger",
+        "de": "Facebook Messenger",
+        "es": "Facebook Messenger"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Page token state, messages sent in 24 h against the cap, last failure, check button.",
+        "fr": "État du jeton de page, messages sur 24 h face au plafond, dernier échec, bouton de vérification.",
+        "de": "Status des Seitentokens, Nachrichten in 24 h gegenüber dem Limit, letzter Fehler, Prüfknopf.",
+        "es": "Estado del token de página, mensajes en 24 h frente al límite, último fallo, botón de comprobación."
+      },
+      "icon": "send",
+      "action_timeout_seconds": 30,
+      "settings": [
+        {
+          "key": "show_last_failure",
+          "type": "boolean",
+          "label": {
+            "en": "Show the last failure",
+            "fr": "Afficher le dernier échec",
+            "de": "Letzten Fehler anzeigen",
+            "es": "Mostrar el último fallo"
+          },
+          "required": false,
+          "default": true
+        },
+        {
+          "key": "show_check_button",
+          "type": "boolean",
+          "label": {
+            "en": "Show the check button",
+            "fr": "Afficher le bouton de vérification",
+            "de": "Prüfknopf anzeigen",
+            "es": "Mostrar el botón de comprobación"
+          },
+          "required": false,
+          "default": true
+        }
+      ]
     }
   ]
 }
