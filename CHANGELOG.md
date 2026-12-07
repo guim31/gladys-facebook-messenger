@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-07
+
 ### Added
 
 - Messenger messages sent in the name of your Facebook page, with the Send API
@@ -31,3 +33,6 @@ the notes of the version's GitHub Release.
   outside the 24-hour window, and by origin).
 - Dashboard widget "Facebook Messenger": token state, messages sent in 24 h
   against the cap, last message, last failure, check button.
+
+[Unreleased]: https://github.com/guim31/gladys-facebook-messenger/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/guim31/gladys-facebook-messenger/releases/tag/v1.0.0
